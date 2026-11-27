@@ -1,1 +1,136 @@
-<p>Live deployment verification is pending. No server test is claimed as passed yet.</p>
+<p>Verified on 27 November 2026 at 22:30 EET (Europe/Helsinki).
+  The evidence below is a snapshot of release <code>5ec529b4d1517c57570634897dd517a1ad3bea07</code>
+  after the reboot test. Later documentation-only commits use the same deployment pipeline.</p>
+<div class="table-scroll">
+  <table>
+    <thead><tr><th scope="col">Test</th><th scope="col">Observed result</th></tr></thead>
+    <tbody>
+      <tr><td>Public chat and local inference</td><td>HTTP 200 at /viikko5/.
+        The prompt “Reply with just the word READY.” received “READY”
+        from the local qwen2.5:0.5b model.</td></tr>
+      <tr><td>Reload and a new session</td><td>The same session returned both saved messages
+        after reloading. An independent cookie jar returned an empty history.
+        The browser preview also preserved the displayed exchange after reload.</td></tr>
+      <tr><td>Private backend listeners</td><td>External TCP connections to 8055, 11434
+        and 3307 failed. Root ss output below confirms loopback-only listeners.</td></tr>
+      <tr><td>First automatic deployment</td><td><a href="https://github.com/maijakuu/Linux_LLM_week5/actions/runs/46062755438">Successful workflow</a>;
+        /viikko5/health returned <code>18a4f7ce577f62ae9f3101c02027443f2b43e25b</code>.</td></tr>
+      <tr><td>Failing commit prevented from deploying</td><td>
+        <a href="https://github.com/maijakuu/Linux_LLM_week5/actions/runs/46063399139">Failed workflow</a> for
+        <code>e117f93b44b8b267faa018173e3df4db2e989299</code>. The subpath test caught the deliberately broken
+        static URLs, the deploy job was skipped, and health stayed on
+        <code>18a4f7ce577f62ae9f3101c02027443f2b43e25b</code>.</td></tr>
+      <tr><td>Second automatic deployment</td><td><a href="https://github.com/maijakuu/Linux_LLM_week5/actions/runs/46063617468">Successful corrected workflow</a>;
+        health returned the different SHA <code>5ec529b4d1517c57570634897dd517a1ad3bea07</code>.</td></tr>
+      <tr><td>Reboot recovery</td><td>The boot ID changed from
+        <code>2443f940-2351-430d-af5e-9ce573d45e38</code> to <code>a4514662-ad55-41ef-bfc0-f25abd346df8</code>.
+        Chat, Ollama and MariaDB recovered without manual startup. A new prompt received
+        “REBOOTED”; the earlier conversation was still present.
+        Nginx briefly returned 502 while services were starting, then health returned 200.</td></tr>
+      <tr><td>Earlier work after reboot</td><td>Week 1, Week 2, Week 3 and Week 5 pages returned
+        HTTP 200. Week 2's counter API returned 117; B's read-only
+        Week 4 API returned the same value, 117.</td></tr>
+      <tr><td>Automated checks</td><td>23 pytest tests, Ruff and Bash syntax checks passed
+        in GitHub Actions. Tests use mocked MariaDB and model calls.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>The following output was collected with
+  <code>sudo /usr/local/sbin/week5-maintenance evidence</code>. It runs
+  <code>systemctl status week5-chat</code>, <code>systemctl show week5-chat -p User -p Group</code>,
+  <code>ls -l</code> for the release and environment file,
+  <code>SHOW GRANTS FOR 'week5'@'localhost';</code> (and 127.0.0.1),
+  <code>docker exec week5-ollama ollama list</code>, <code>ollama ps</code>,
+  <code>free -h</code>, <code>df -h /</code> and root <code>ss -ltnp</code>.
+  Authentication hashes were removed. The model was loaded when memory was measured.</p>
+<pre>● week5-chat.service - Week 5 local LLM chat
+     Loaded: loaded (/etc/systemd/system/week5-chat.service; enabled; preset: enabled)
+     Active: active (running) since Fri 2026-11-27 20:29:23 UTC; 1min 51s ago
+ Invocation: 1dd6f74adfa341a490508ada669c5e59
+   Main PID: 1979 (gunicorn)
+      Tasks: 3 (limit: 3644)
+     Memory: 48.4M (max: 400M, available: 351.5M, peak: 48.7M)
+        CPU: 395ms
+     CGroup: /system.slice/week5-chat.service
+             ├─1979 /opt/week5/releases/5ec529b4d1517c57570634897dd517a1ad3bea07/.venv/bin/python3 /opt/week5/current/.venv/bin/gunicorn --bind 127.0.0.1:8055 --workers 1 --threads 4 --timeout 210 --access-logfile - --error-logfile - wsgi:app
+             └─2013 /opt/week5/releases/5ec529b4d1517c57570634897dd517a1ad3bea07/.venv/bin/python3 /opt/week5/current/.venv/bin/gunicorn --bind 127.0.0.1:8055 --workers 1 --threads 4 --timeout 210 --access-logfile - --error-logfile - wsgi:app
+
+Nov 27 20:29:24 dev-kuu gunicorn[1979]: [2026-11-27 20:29:24 +0000] [1979] [INFO] Starting gunicorn 23.0.0
+Nov 27 20:29:24 dev-kuu gunicorn[1979]: [2026-11-27 20:29:24 +0000] [1979] [INFO] Listening at: http://127.0.0.1:8055 (1979)
+Nov 27 20:29:24 dev-kuu gunicorn[1979]: [2026-11-27 20:29:24 +0000] [1979] [INFO] Using worker: gthread
+Nov 27 20:29:24 dev-kuu gunicorn[2013]: [2026-11-27 20:29:24 +0000] [2013] [INFO] Booting worker with pid: 2013
+Nov 27 20:30:32 dev-kuu gunicorn[2013]: 127.0.0.1 - - [27/Nov/2026:20:30:32 +0000] &quot;GET /viikko5/health HTTP/1.0&quot; 200 91 &quot;-&quot; &quot;python-requests/2.32.5&quot;
+Nov 27 20:30:32 dev-kuu gunicorn[2013]: 127.0.0.1 - - [27/Nov/2026:20:30:32 +0000] &quot;GET /viikko5/api/history HTTP/1.0&quot; 200 114 &quot;-&quot; &quot;python-requests/2.32.5&quot;
+Nov 27 20:30:32 dev-kuu gunicorn[2013]: 127.0.0.1 - - [27/Nov/2026:20:30:32 +0000] &quot;GET /viikko5/ HTTP/1.0&quot; 200 2526 &quot;-&quot; &quot;python-requests/2.32.5&quot;
+Nov 27 20:30:34 dev-kuu gunicorn[2013]: 127.0.0.1 - - [27/Nov/2026:20:30:34 +0000] &quot;POST /viikko5/api/chat HTTP/1.0&quot; 200 21 &quot;-&quot; &quot;python-requests/2.32.5&quot;
+Nov 27 20:30:34 dev-kuu gunicorn[2013]: 127.0.0.1 - - [27/Nov/2026:20:30:34 +0000] &quot;GET /viikko5/api/history HTTP/1.0&quot; 200 219 &quot;-&quot; &quot;python-requests/2.32.5&quot;
+Nov 27 20:30:34 dev-kuu gunicorn[2013]: 127.0.0.1 - - [27/Nov/2026:20:30:34 +0000] &quot;GET /viikko5/ HTTP/1.0&quot; 200 2526 &quot;-&quot; &quot;python-requests/2.32.5&quot;
+User=week5
+Group=week5
+drwxr-xr-x 3 root root  4096 Nov 27 20:26 /opt/week5
+lrwxrwxrwx 1 root root    60 Nov 27 20:26 /opt/week5/current -&gt; /opt/week5/releases/5ec529b4d1517c57570634897dd517a1ad3bea07
+drwxr-x--- 8 root week5 4096 Nov 27 20:21 /opt/week5/releases/18a4f7ce577f62ae9f3101c02027443f2b43e25b
+drwxr-x--- 8 root week5 4096 Nov 27 20:26 /opt/week5/releases/5ec529b4d1517c57570634897dd517a1ad3bea07
+-rw-r----- 1 root week5 292 Nov 27 20:20 /etc/week5/chat.env
+
+/opt/week5/current/:
+total 64
+-rw-r----- 1 root week5 9234 Nov 27 20:26 README.md
+-rw-r----- 1 root week5   41 Nov 27 20:26 REVISION
+-rw-r----- 1 root week5 6352 Nov 27 20:26 app.py
+-rw-r----- 1 root week5 1499 Nov 27 20:26 db.py
+drwxr-x--- 2 root week5 4096 Nov 27 20:26 deploy
+-rw-r----- 1 root week5  190 Nov 27 20:26 pyproject.toml
+-rw-r----- 1 root week5   47 Nov 27 20:26 requirements-dev.txt
+-rw-r----- 1 root week5   62 Nov 27 20:26 requirements.txt
+-rw-r----- 1 root week5  473 Nov 27 20:26 schema.sql
+drwxr-x--- 2 root week5 4096 Nov 27 20:26 static
+drwxr-x--- 2 root week5 4096 Nov 27 20:26 templates
+drwxr-x--- 2 root week5 4096 Nov 27 20:26 tests
+-rw-r----- 1 root week5   47 Nov 27 20:26 wsgi.py
+GRANT USAGE ON *.* TO `week5`@`localhost` [authentication secret removed]
+GRANT SELECT, INSERT ON `week5`.`messages` TO `week5`@`localhost`
+GRANT USAGE ON *.* TO `week5`@`127.0.0.1` [authentication secret removed]
+GRANT SELECT, INSERT ON `week5`.`messages` TO `week5`@`127.0.0.1`
+
+NAME            ID              SIZE      MODIFIED
+qwen2.5:0.5b    a8b0c5157701    397 MB    9 minutes ago
+NAME            ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL
+qwen2.5:0.5b    a8b0c5157701    458 MB    100% CPU     2048       llamacpp    4 minutes from now
+               total        used        free      shared  buff/cache   available
+Mem:           3.7Gi       1.9Gi       747Mi        37Mi       1.3Gi       1.8Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        38G   18G   19G  49% /
+State  Recv-Q Send-Q                          Local Address:Port  Peer Address:PortProcess
+LISTEN 0      4096                100.119.208.49%tailscale0:8443       0.0.0.0:*    users:((&quot;tailscaled&quot;,pid=1075,fd=23))
+LISTEN 0      4096                                127.0.0.1:8080       0.0.0.0:*    users:((&quot;docker-proxy&quot;,pid=1904,fd=8))
+LISTEN 0      4096                                127.0.0.1:8081       0.0.0.0:*    users:((&quot;docker-proxy&quot;,pid=1872,fd=8))
+LISTEN 0      4096                100.119.208.49%tailscale0:443        0.0.0.0:*    users:((&quot;tailscaled&quot;,pid=1075,fd=28))
+LISTEN 0      2048                                127.0.0.1:8000       0.0.0.0:*    users:((&quot;gunicorn&quot;,pid=1787,fd=3),(&quot;gunicorn&quot;,pid=1660,fd=3))
+LISTEN 0      2048                                127.0.0.1:8055       0.0.0.0:*    users:((&quot;gunicorn&quot;,pid=2013,fd=5),(&quot;gunicorn&quot;,pid=1979,fd=5))
+LISTEN 0      4096                                127.0.0.1:11434      0.0.0.0:*    users:((&quot;ollama&quot;,pid=1811,fd=4))
+LISTEN 0      4096                100.119.208.49%tailscale0:58082      0.0.0.0:*    users:((&quot;tailscaled&quot;,pid=1075,fd=24))
+LISTEN 0      151                                 127.0.0.1:3306       0.0.0.0:*    users:((&quot;mysqld&quot;,pid=1240,fd=23))
+LISTEN 0      80                                  127.0.0.1:3307       0.0.0.0:*    users:((&quot;mariadbd&quot;,pid=1797,fd=24))
+LISTEN 0      4096                               127.0.0.54:53         0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=510,fd=19))
+LISTEN 0      4096                                  0.0.0.0:22         0.0.0.0:*    users:((&quot;sshd&quot;,pid=1120,fd=3),(&quot;systemd&quot;,pid=1,fd=114))
+LISTEN 0      512                                 127.0.0.1:43611      0.0.0.0:*    users:((&quot;llama-server&quot;,pid=2467,fd=3))
+LISTEN 0      511                                   0.0.0.0:80         0.0.0.0:*    users:((&quot;nginx&quot;,pid=1137,fd=5),(&quot;nginx&quot;,pid=1136,fd=5),(&quot;nginx&quot;,pid=1134,fd=5))
+LISTEN 0      4096                            127.0.0.53%lo:53         0.0.0.0:*    users:((&quot;systemd-resolve&quot;,pid=510,fd=17))
+LISTEN 0      151                             95.217.237.75:3306       0.0.0.0:*    users:((&quot;mysqld&quot;,pid=1240,fd=25))
+LISTEN 0      70                                  127.0.0.1:33060      0.0.0.0:*    users:((&quot;mysqld&quot;,pid=1240,fd=21))
+LISTEN 0      4096   [fd7a:115c:a1e0::c12a:d032]%tailscale0:443           [::]:*    users:((&quot;tailscaled&quot;,pid=1075,fd=27))
+LISTEN 0      4096   [fd7a:115c:a1e0::c12a:d032]%tailscale0:8443          [::]:*    users:((&quot;tailscaled&quot;,pid=1075,fd=29))
+LISTEN 0      4096                                     [::]:22            [::]:*    users:((&quot;sshd&quot;,pid=1120,fd=4),(&quot;systemd&quot;,pid=1,fd=115))
+LISTEN 0      511                                      [::]:80            [::]:*    users:((&quot;nginx&quot;,pid=1137,fd=6),(&quot;nginx&quot;,pid=1136,fd=6),(&quot;nginx&quot;,pid=1134,fd=6))
+LISTEN 0      4096   [fd7a:115c:a1e0::c12a:d032]%tailscale0:36539         [::]:*    users:((&quot;tailscaled&quot;,pid=1075,fd=25))
+week5-db: 119.3MiB / 384MiB
+week5-ollama: 856.1MiB / 1.562GiB
+MariaDB: mariadb@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
+Ollama: ollama/ollama@sha256:1cabd20e1762a7a8444bf4a7110b346d923cd77ab6c97c984434140638c913ec
+enabled
+enabled
+enabled
+2026-11-27 20:29:10
+</pre>

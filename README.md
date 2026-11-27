@@ -1,6 +1,8 @@
 # Week 5: CI/CD and a local LLM chat
 
-Chat URL after setup: http://95.217.237.75/viikko5/
+Chat: http://95.217.237.75/viikko5/
+
+Documentation and server evidence: http://95.217.237.75/viikko5/documentation
 
 Repository: https://github.com/maijakuu/Linux_LLM_week5
 
@@ -10,10 +12,23 @@ conversations separate. The appearance follows the existing Week 4 page.
 
 ## Current verification status
 
-The application passes 23 mocked tests and Ruff locally. **Live deployment,
-model replies, public access, workflow evidence and reboot verification are pending.**
-The linked documentation page contains a separate evidence section, which must be
-updated with actual results before submission.
+Verified on 27 November 2026: 23 mocked tests, Ruff and Bash syntax checks pass.
+The public chat received real local-model replies, saved history across reloads
+and a server reboot, and returned an empty conversation to a separate session.
+The app, model and MariaDB listen only on loopback; external port probes failed.
+The original pages and the Week 4 counter replica still work.
+
+- [First successful automatic deployment](https://github.com/maijakuu/Linux_LLM_week5/actions/runs/46062755438):
+  `18a4f7ce577f62ae9f3101c02027443f2b43e25b`.
+- [Deliberate failure caught by CI](https://github.com/maijakuu/Linux_LLM_week5/actions/runs/46063399139):
+  `e117f93b44b8b267faa018173e3df4db2e989299`; deployment skipped and live SHA unchanged.
+- [Second successful automatic deployment](https://github.com/maijakuu/Linux_LLM_week5/actions/runs/46063617468):
+  `5ec529b4d1517c57570634897dd517a1ad3bea07`.
+
+The documentation page includes the complete sanitized command output, boot IDs,
+model/resource measurements and required test results. Its command-output snapshot
+was collected after the second deployment and reboot; later documentation commits
+are deployed by the same pipeline.
 
 ## Existing server A
 
@@ -43,6 +58,10 @@ explicit loopback bind addresses, so `ss -ltnp` shows the real listener addresse
 The model is `qwen2.5:0.5b`, with a 2048-token context and 256-token reply limit.
 One inference runs at a time. The bootstrap resolves official image tags to
 immutable digests and records them in `/etc/week5/container-images.txt`.
+With the model loaded after reboot, `free -h` showed 1.9 GiB used and 1.8 GiB
+available. Ollama reported 458 MB for the loaded model (about 856 MiB for its whole
+container). The root disk had 19 GiB free after installation. No swap or resize
+was necessary.
 
 ## Local development and tests
 
@@ -160,9 +179,9 @@ To approve changed root-level configuration, review and install the new template
 as `/etc/week5/approved.service` and `/etc/week5/approved.nginx` before the push.
 The complete one-time bootstrap is not an idempotent upgrade script.
 
-## Required evidence before submission
+## Verification evidence
 
-Collect real results for:
+The linked documentation records real results for:
 
 - Public chat reply from the local model; history after reload and an empty new session.
 - External probes and `ss` proving Week 5 backend listeners are loopback-only.
@@ -171,10 +190,20 @@ Collect real results for:
 - Reboot followed by automatic service/model recovery and another real reply.
 - Original Week 1–3 URLs and B's Week 4 page still working.
 
-Run `sudo /usr/local/sbin/week5-maintenance evidence` for sanitized required
+Run `sudo /usr/local/sbin/week5-maintenance evidence` to refresh the sanitized
 command output. Load the model with a real chat first, so `free -h` and `ollama ps`
-measure the loaded model. Add the output and workflow links to
-`templates/evidence.html`, then deploy the documentation through the pipeline.
-The helper removes authentication hashes from `SHOW GRANTS` output.
+measure the loaded model. `templates/evidence.html` contains the verified snapshot
+and workflow links. The helper removes authentication hashes from `SHOW GRANTS`
+output. No secrets are included in the documentation.
+
+The reboot test changed the server's boot ID and confirmed automatic recovery,
+a real `REBOOTED` model response and the previous conversation's persistence.
+Week 1–3 and Week 5 returned HTTP 200 after reboot. The Week 2 counter and Week 4
+replica both returned 117 during that test. Nginx briefly returned 502 during
+startup and recovered without manual intervention.
+
+Implementation references: [course materials](https://www.villemajava.com/linuxcicd/ollama),
+[Ollama Docker documentation](https://docs.ollama.com/docker) and
+[MariaDB container settings](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables).
 
 The final submission URLs are the public chat URL above and this repository.

@@ -65,7 +65,10 @@
         and 28 GiB free on a 38 GiB root filesystem. The chosen model is qwen2.5:0.5b,
         with a 2048-token context and a 256-token reply limit. Only one inference runs
         at a time. Ollama and MariaDB use their own persistent containers.</p>
-      <p>Loaded-model resource readings and reboot results will be added after live testing.</p>
+      <p>After the reboot and a real model reply, free -h showed 1.9 GiB used and
+        1.8 GiB available. The loaded model reported 458 MB, a 2048-token context and
+        CPU inference; the Ollama container used about 856 MiB in total. The disk had
+        19 GiB free after installation. No swap or instance resize was needed.</p>
     </details>
     <details>
       <summary>Test results and server evidence</summary>
