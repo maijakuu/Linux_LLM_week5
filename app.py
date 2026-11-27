@@ -18,7 +18,7 @@ inference_lock = threading.Lock()
 
 
 def create_app(config=None):
-    app = Flask(__name__, static_url_path=PREFIX + "/static")
+    app = Flask(__name__, static_url_path="/static")
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY"),
         SESSION_COOKIE_NAME="week5_session",
