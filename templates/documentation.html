@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 5: Documentation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <main class="page">
+    <h1>Week 5: CI/CD and a local LLM</h1>
+    <nav aria-label="Project links">
+      <a href="{{ url_for('index') }}">Open the chat</a>
+      <a href="https://github.com/maijakuu/Linux_LLM_week5">GitHub repository</a>
+      <a href="https://github.com/maijakuu/Linux_LLM_week5/actions">Workflow runs</a>
+    </nav>
+    <details open>
+      <summary>Request path</summary>
+      <p>Browser → Nginx :80 /viikko5/ → Gunicorn/Flask 127.0.0.1:8055 →
+        Ollama 127.0.0.1:11434 and MariaDB 127.0.0.1:3307.</p>
+      <p>The application keeps the /viikko5 prefix for routes, static files and API calls.
+        MariaDB stores both sides of each successful exchange in one transaction.
+        A signed, session-only cookie identifies each visitor's conversation.</p>
+    </details>
+    <details>
+      <summary>Pipeline and deployment</summary>
+      <p>Every push and pull request runs Ruff and pytest on a GitHub-hosted runner.
+        Tests mock both MariaDB and Ollama. Only a successful push to main can deploy.</p>
+      <p>A dedicated server-side Actions runner connects over localhost SSH with a separate
+        deployment key. This avoids opening public SSH to GitHub's changing IP addresses.
+        The runner is used only for trusted main-branch deployment jobs; pull requests
+        never run on it. Access to push to main must be limited to trusted maintainers.</p>
+      <p>The deployment script installs dependencies in a new release, writes GitHub's
+        commit SHA into REVISION, installs the repository's approved Nginx snippet and
+        systemd unit, tests Nginx, reloads it, and restarts only week5-chat.
+        It verifies the exact SHA and dependency health through Nginx. A failed verification
+        restores the previous release and fails the workflow.</p>
+    </details>
+    <details>
+      <summary>Users, secrets and permissions</summary>
+      <p>The non-login week5 user runs the chat under systemd. Release files are owned by
+        root:week5 and are read-only to the service. /etc/week5/chat.env is root:week5 0640;
+        its directory is 0750. The file holds the session secret, DB password and settings.</p>
+      <p>MariaDB has its own persistent volume and week5 database. The application accounts
+        week5@localhost and week5@127.0.0.1 receive only SELECT and INSERT on week5.messages.
+        They cannot change the schema or access the earlier MySQL database.</p>
+      <p>week5-deploy receives a forced-command SSH key and a narrowly scoped sudo command.
+        It can deploy Week 5 releases; it cannot open an SSH shell or port forwarding.
+        The private key and pinned SSH host key are GitHub Actions secrets.
+        week5-runner runs the dedicated deployment runner.</p>
+    </details>
+    <details>
+      <summary>Existing pages and Week 4 replication</summary>
+      <p>The existing project3 Nginx site receives one include for snippets/week5.conf.
+        Its existing locations remain in place. Ports 8000, 8080, 8081 and 3306 were
+        already occupied, so Week 5 uses 8055, 11434 and 3307.</p>
+      <p>Server A already uses MySQL for earlier exercises. Week 5 uses an isolated MariaDB
+        container to meet this assignment's requirement without replacing MySQL.
+        The chat database is not replicated to server B: B's existing replication applies
+        to the earlier MySQL database, not this separate MariaDB instance.</p>
+    </details>
+    <details>
+      <summary>Model and server resources</summary>
+      <p>The pre-install inspection found 3.7 GiB RAM, 2.5 GiB available, no swap,
+        and 28 GiB free on a 38 GiB root filesystem. The chosen model is qwen2.5:0.5b,
+        with a 2048-token context and a 256-token reply limit. Only one inference runs
+        at a time. Ollama and MariaDB use their own persistent containers.</p>
+      <p>Loaded-model resource readings and reboot results will be added after live testing.</p>
+    </details>
+    <details>
+      <summary>Test results and server evidence</summary>
+      {% include 'evidence.html' %}
+    </details>
+    <details>
+      <summary>What I learned</summary>
+      <p>Existing services determine the deployment layout. Inspecting server A first showed
+        that its database was MySQL and several web ports were occupied. A separate MariaDB
+        instance and a new loopback port let this application coexist with the earlier work.
+        Matching the commit SHA after deployment checks the running release, rather than
+        merely checking that a service restart command succeeded.</p>
+    </details>
+  </main>
+</body>
+</html>

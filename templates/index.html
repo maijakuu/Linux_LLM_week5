@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>Week 5: Local LLM chat</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <main class="page">
+    <h1>Week 5: Local LLM chat</h1>
+    <p>Chat with <code>{{ model }}</code>, running locally on server A.
+      Conversation history is stored in MariaDB and stays here when you reload this page.
+      A new browser session starts a separate conversation.</p>
+    <nav aria-label="Project links">
+      <a href="{{ url_for('documentation') }}">Documentation &amp; test results</a>
+      <a href="https://github.com/maijakuu/Linux_LLM_week5">GitHub repository</a>
+      <a href="http://86.50.231.80/viikko4/">Week 4 replica</a>
+    </nav>
+    <section aria-labelledby="conversation-title">
+      <h2 id="conversation-title">Conversation</h2>
+      <div id="messages" role="log" aria-label="Conversation messages" aria-live="polite">
+        <p class="empty">Loading your conversation…</p>
+      </div>
+      <form id="chat-form">
+        <label for="message">Your message</label>
+        <textarea id="message" name="message" rows="3" maxlength="2000" required
+          placeholder="Ask a question…" aria-describedby="message-help"></textarea>
+        <p id="message-help" class="hint">Up to 2000 characters. A reply may take a moment.</p>
+        <button type="submit" id="send" disabled>Send message</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <details>
+      <summary>How this chat works</summary>
+      <p>Browser → Nginx → Flask/Gunicorn → local Ollama model and MariaDB.</p>
+      <p>Your browser receives a signed session cookie. It identifies your conversation
+        without exposing other visitors' messages. Chat text is rendered as plain text.</p>
+      <p>This public course demo uses HTTP. Use it for ordinary test messages.</p>
+    </details>
+    <details>
+      <summary>Continuous deployment</summary>
+      <p>Every push and pull request runs Ruff and pytest with the database and model mocked.
+        A successful push to main deploys automatically. The running commit and dependency
+        checks are available from the <a href="{{ url_for('health') }}">health endpoint</a>.</p>
+    </details>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

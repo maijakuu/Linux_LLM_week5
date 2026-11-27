@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.local/
+.env
+*.env
+REVISION
+*.pem
+*private*
+course-*
+id_ed25519*
+id_rsa*
