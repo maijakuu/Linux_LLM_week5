@@ -35,6 +35,9 @@ runuser -u week5-deploy -- tar --no-same-owner -xf "$archive" -C "$release"
 # Configuration changes require the administrator to approve new templates via bootstrap.
 cmp "$release/deploy/week5-chat.service" /etc/week5/approved.service
 cmp "$release/deploy/week5.conf" /etc/week5/approved.nginx
+# Keep the validated copies root-owned before installing any untrusted Python dependencies.
+install -m 644 /etc/week5/approved.service "$work/new.service"
+install -m 644 /etc/week5/approved.nginx "$work/new.nginx"
 runuser -u week5-deploy -- python3 -m venv "$release/.venv"
 runuser -u week5-deploy -- "$release/.venv/bin/pip" install --disable-pip-version-check \
     --no-cache-dir -r "$release/requirements.txt"
@@ -67,8 +70,8 @@ rollback() {
     exit "$result"
 }
 trap rollback EXIT
-install -m 644 "$release/deploy/week5.conf" /etc/nginx/snippets/week5.conf
-install -m 644 "$release/deploy/week5-chat.service" /etc/systemd/system/week5-chat.service
+install -m 644 "$work/new.nginx" /etc/nginx/snippets/week5.conf
+install -m 644 "$work/new.service" /etc/systemd/system/week5-chat.service
 switched=true
 nginx -t
 ln -sfn "$release" /opt/week5/current

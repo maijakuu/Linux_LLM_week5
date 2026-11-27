@@ -173,5 +173,3 @@ def test_unreleased_build_never_claims_healthy(environment):
 def test_missing_model_is_unhealthy(environment):
     requests.get.return_value.json.return_value = {"models": []}
     assert environment[1].get("/viikko5/health").status_code == 503
-
-
